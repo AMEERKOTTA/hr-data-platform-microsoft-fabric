@@ -1,0 +1,44 @@
+table MonthlyHours
+
+	column EmployeeID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+	column MonthStart
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: MonthStart
+
+	column ScheduledDays
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: ScheduledDays
+
+	column RegularHours
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: RegularHours
+
+	column OvertimeHours
+		dataType: double
+		formatString: #,##0.0
+		summarizeBy: none
+		sourceColumn: OvertimeHours
+
+	partition MonthlyHours = m
+		mode: import
+		source =
+				let
+					// Read the CSV export from the data folder parameter
+					#"Read CSV file" = Csv.Document(File.Contents(DataFolder & "monthly_hours.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					#"Promoted header row" = Table.PromoteHeaders(#"Read CSV file", [PromoteAllScalars = true]),
+					// Empty cells become nulls so date and number conversion succeeds
+					#"Replaced blanks with null" = Table.ReplaceValue(#"Promoted header row", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Promoted header row")),
+					#"Set column types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"EmployeeID", type text}, {"MonthStart", type date}, {"ScheduledDays", Int64.Type}, {"RegularHours", Int64.Type}, {"OvertimeHours", type number}}, "en-US")
+				in
+					#"Set column types"

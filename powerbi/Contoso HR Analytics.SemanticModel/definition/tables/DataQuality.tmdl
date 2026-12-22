@@ -1,0 +1,35 @@
+table DataQuality
+
+	column table_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: table_name
+
+	column rule
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rule
+
+	column rows_affected
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: rows_affected
+
+	column action
+		dataType: string
+		summarizeBy: none
+		sourceColumn: action
+
+	partition DataQuality = m
+		mode: import
+		source =
+				let
+					// Read the CSV export from the data folder parameter
+					#"Read CSV file" = Csv.Document(File.Contents(DataFolder & "dq_summary.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					#"Promoted header row" = Table.PromoteHeaders(#"Read CSV file", [PromoteAllScalars = true]),
+					// Empty cells become nulls so date and number conversion succeeds
+					#"Replaced blanks with null" = Table.ReplaceValue(#"Promoted header row", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Promoted header row")),
+					#"Set column types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"table_name", type text}, {"rule", type text}, {"rows_affected", Int64.Type}, {"action", type text}}, "en-US")
+				in
+					#"Set column types"

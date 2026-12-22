@@ -1,0 +1,43 @@
+table Absence
+
+	column AbsenceID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: AbsenceID
+
+	column EmployeeID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+	column StartDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: StartDate
+
+	column Days
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: Days
+
+	column AbsenceType
+		dataType: string
+		summarizeBy: none
+		sourceColumn: AbsenceType
+
+	partition Absence = m
+		mode: import
+		source =
+				let
+					// Read the CSV export from the data folder parameter
+					#"Read CSV file" = Csv.Document(File.Contents(DataFolder & "absence.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					#"Promoted header row" = Table.PromoteHeaders(#"Read CSV file", [PromoteAllScalars = true]),
+					// Empty cells become nulls so date and number conversion succeeds
+					#"Replaced blanks with null" = Table.ReplaceValue(#"Promoted header row", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Promoted header row")),
+					#"Set column types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"AbsenceID", type text}, {"EmployeeID", type text}, {"StartDate", type date}, {"Days", Int64.Type}, {"AbsenceType", type text}}, "en-US")
+				in
+					#"Set column types"

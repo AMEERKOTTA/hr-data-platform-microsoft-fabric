@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Contoso HR Analytics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "1a5fdd88-8d92-43a4-8e41-a5b5e7aa937b"
+  }
+}

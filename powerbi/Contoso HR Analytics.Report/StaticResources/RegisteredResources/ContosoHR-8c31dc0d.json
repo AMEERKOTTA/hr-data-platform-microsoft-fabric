@@ -1,0 +1,36 @@
+{
+  "name": "ContosoHR-8c31dc0d.json",
+  "dataColors": [
+    "#14213D",
+    "#0E7C7B",
+    "#F4A259",
+    "#E76F51",
+    "#8ECAE6",
+    "#5C677D",
+    "#2A9D8F",
+    "#E9C46A"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#14213D",
+  "tableAccent": "#0E7C7B",
+  "good": "#2A9D8F",
+  "neutral": "#E9C46A",
+  "bad": "#E76F51",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#14213D"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#4A4B4F"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 22,
+      "color": "#14213D"
+    }
+  }
+}

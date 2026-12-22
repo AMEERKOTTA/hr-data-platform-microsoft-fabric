@@ -1,0 +1,32 @@
+relationship 'Absence to Employees'
+	fromColumn: Absence.EmployeeID
+	toColumn: Employees.EmployeeID
+
+relationship 'MonthlyHours to Employees'
+	fromColumn: MonthlyHours.EmployeeID
+	toColumn: Employees.EmployeeID
+
+relationship 'Training to Employees'
+	fromColumn: Training.EmployeeID
+	toColumn: Employees.EmployeeID
+
+relationship 'Stages to Applications'
+	fromColumn: Stages.ApplicationID
+	toColumn: Applications.ApplicationID
+
+relationship 'Absence to Date'
+	fromColumn: Absence.StartDate
+	toColumn: Date.Date
+
+relationship 'MonthlyHours to Date'
+	fromColumn: MonthlyHours.MonthStart
+	toColumn: Date.Date
+
+relationship 'Training to Date'
+	fromColumn: Training.CompletionDate
+	toColumn: Date.Date
+
+relationship 'Applications to Date'
+	fromColumn: Applications.ApplicationDate
+	toColumn: Date.Date
+

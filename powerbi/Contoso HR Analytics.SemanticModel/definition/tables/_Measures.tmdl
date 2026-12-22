@@ -1,0 +1,324 @@
+table _Measures
+
+	/// Active employees on the last date in context
+	measure 'Headcount' = ```
+			VAR AsOf = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE ( COUNTROWS ( Employees ), Employees[HireDate] <= AsOf, ISBLANK ( Employees[ExitDate] ) || Employees[ExitDate] > AsOf )
+			```
+		formatString: #,##0
+		displayFolder: Workforce
+
+	/// Employees hired in the selected period
+	measure 'Hires' = ```
+			VAR StartD = MIN ( 'Date'[Date] )
+			VAR EndD = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE ( COUNTROWS ( Employees ), Employees[HireDate] >= StartD, Employees[HireDate] <= EndD )
+			```
+		formatString: #,##0
+		displayFolder: Workforce
+
+	/// UAE nationals as a share of headcount
+	measure 'Emiratisation %' = DIVIDE ( CALCULATE ( [Headcount], Employees[NationalityGroup] = "UAE National" ), [Headcount] )
+		formatString: 0.0%
+		displayFolder: Workforce
+
+	/// Women as a share of headcount
+	measure 'Female %' = DIVIDE ( CALCULATE ( [Headcount], Employees[Gender] = "Female" ), [Headcount] )
+		formatString: 0.0%
+		displayFolder: Workforce
+
+	/// Average years of service of active employees
+	measure 'Avg Tenure (Years)' = ```
+			VAR AsOf = MAX ( 'Date'[Date] )
+			RETURN
+			    AVERAGEX (
+			        FILTER ( Employees, Employees[HireDate] <= AsOf && ( ISBLANK ( Employees[ExitDate] ) || Employees[ExitDate] > AsOf ) ),
+			        DATEDIFF ( Employees[HireDate], AsOf, DAY ) / 365.25
+			    )
+			```
+		formatString: 0.0
+		displayFolder: Workforce
+
+	/// Average monthly salary of active employees
+	measure 'Avg Monthly Salary (AED)' = ```
+			VAR AsOf = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE ( AVERAGE ( Employees[MonthlySalaryAED] ), Employees[HireDate] <= AsOf, ISBLANK ( Employees[ExitDate] ) || Employees[ExitDate] > AsOf )
+			```
+		formatString: #,##0
+		displayFolder: Workforce
+
+	/// Employees who left in the selected period
+	measure 'Leavers' = ```
+			VAR StartD = MIN ( 'Date'[Date] )
+			VAR EndD = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE ( COUNTROWS ( Employees ), Employees[ExitDate] >= StartD, Employees[ExitDate] <= EndD )
+			```
+		formatString: #,##0
+		displayFolder: Attrition
+
+	/// Resignations in the selected period
+	measure 'Voluntary Leavers' = CALCULATE ( [Leavers], Employees[ExitType] = "Voluntary" )
+		formatString: #,##0
+		displayFolder: Attrition
+
+	/// Resignations of employees rated 4 or 5
+	measure 'Regretted Leavers' = CALCULATE ( [Leavers], Employees[RegrettedLeaver] = TRUE () )
+		formatString: #,##0
+		displayFolder: Attrition
+
+	/// Leavers in the 12 months to the last date in context
+	measure 'Leavers 12M' = ```
+			VAR EndD = MAX ( 'Date'[Date] )
+			VAR StartD = EDATE ( EndD, -12 )
+			RETURN
+			    CALCULATE ( COUNTROWS ( Employees ), Employees[ExitDate] > StartD, Employees[ExitDate] <= EndD )
+			```
+		formatString: #,##0
+		displayFolder: Attrition
+
+	/// Average of headcount 12 months ago and now
+	measure 'Avg Headcount 12M' = ```
+			VAR EndD = MAX ( 'Date'[Date] )
+			VAR StartD = EDATE ( EndD, -12 )
+			VAR HCStart =
+			    CALCULATE (
+			        COUNTROWS ( Employees ),
+			        Employees[HireDate] <= StartD,
+			        ISBLANK ( Employees[ExitDate] ) || Employees[ExitDate] > StartD
+			    )
+			RETURN
+			    DIVIDE ( HCStart + [Headcount], 2 )
+			```
+		formatString: #,##0
+		displayFolder: Attrition
+
+	/// Rolling 12-month attrition: leavers over average headcount
+	measure 'Attrition Rate 12M' = DIVIDE ( [Leavers 12M], [Avg Headcount 12M] )
+		formatString: 0.0%
+		displayFolder: Attrition
+
+	/// Rolling 12-month resignations over average headcount
+	measure 'Voluntary Attrition 12M' = DIVIDE ( CALCULATE ( [Leavers 12M], Employees[ExitType] = "Voluntary" ), [Avg Headcount 12M] )
+		formatString: 0.0%
+		displayFolder: Attrition
+
+	/// Leavers in the last 12 months with under 1 year of service
+	measure 'First-Year Leavers 12M' = CALCULATE ( [Leavers 12M], Employees[TenureAtExitDays] < 365 )
+		formatString: #,##0
+		displayFolder: Attrition
+
+	/// Applications received in the period
+	measure 'Applications' = COUNTROWS ( Applications )
+		formatString: #,##0
+		displayFolder: Recruitment
+
+	/// Candidates reaching a funnel stage
+	measure 'Candidates' = DISTINCTCOUNT ( Stages[ApplicationID] )
+		formatString: #,##0
+		displayFolder: Recruitment
+
+	/// Offers made
+	measure 'Offers' = CALCULATE ( COUNTROWS ( Applications ), NOT ISBLANK ( Applications[OfferDate] ) )
+		formatString: #,##0
+		displayFolder: Recruitment
+
+	/// Offers accepted
+	measure 'Offers Accepted' = CALCULATE ( COUNTROWS ( Applications ), Applications[OfferAccepted] = TRUE () )
+		formatString: #,##0
+		displayFolder: Recruitment
+
+	/// Accepted offers over offers made
+	measure 'Offer Acceptance %' = DIVIDE ( [Offers Accepted], [Offers] )
+		formatString: 0.0%
+		displayFolder: Recruitment
+
+	/// Days from application to accepted offer
+	measure 'Avg Time to Hire (Days)' = ```
+			AVERAGEX (
+			    FILTER ( Applications, NOT ISBLANK ( Applications[OfferAcceptedDate] ) ),
+			    DATEDIFF ( Applications[ApplicationDate], Applications[OfferAcceptedDate], DAY )
+			)
+			```
+		formatString: 0.0
+		displayFolder: Recruitment
+
+	/// Days from requisition opening to accepted offer
+	measure 'Avg Time to Fill (Days)' = ```
+			AVERAGEX (
+			    FILTER ( Applications, NOT ISBLANK ( Applications[OfferAcceptedDate] ) ),
+			    DATEDIFF ( Applications[RequisitionOpenDate], Applications[OfferAcceptedDate], DAY )
+			)
+			```
+		formatString: 0.0
+		displayFolder: Recruitment
+
+	/// Absence days excluding annual leave
+	measure 'Unplanned Absence Days' = CALCULATE ( SUM ( Absence[Days] ), Absence[AbsenceType] <> "Annual Leave" )
+		formatString: #,##0
+		displayFolder: Absence & Learning
+
+	/// Unplanned absence days over scheduled working days
+	measure 'Unplanned Absence Rate' = DIVIDE ( [Unplanned Absence Days], SUM ( MonthlyHours[ScheduledDays] ) )
+		formatString: 0.00%
+		displayFolder: Absence & Learning
+
+	/// Total overtime hours
+	measure 'Overtime Hours' = SUM ( MonthlyHours[OvertimeHours] )
+		formatString: #,##0
+		displayFolder: Absence & Learning
+
+	/// Overtime hours over regular hours
+	measure 'Overtime %' = DIVIDE ( [Overtime Hours], SUM ( MonthlyHours[RegularHours] ) )
+		formatString: 0.0%
+		displayFolder: Absence & Learning
+
+	/// Spells squared times days of unplanned absence; higher means more disruptive
+	measure 'Bradford Factor' = ```
+			VAR Spells = CALCULATE ( COUNTROWS ( Absence ), Absence[AbsenceType] <> "Annual Leave" )
+			RETURN
+			    Spells * Spells * [Unplanned Absence Days]
+			```
+		formatString: #,##0
+		displayFolder: Absence & Learning
+
+	/// Training hours completed
+	measure 'Training Hours' = SUM ( Training[Hours] )
+		formatString: #,##0
+		displayFolder: Absence & Learning
+
+	/// Training hours over headcount
+	measure 'Training Hours per Employee' = DIVIDE ( [Training Hours], [Headcount] )
+		formatString: 0.0
+		displayFolder: Absence & Learning
+
+	/// Safety-critical staff holding a valid mandatory certificate
+	measure 'Safety Compliance %' = ```
+			VAR AsOf = MAX ( 'Date'[Date] )
+			VAR Required =
+			    CALCULATE ( [Headcount], Employees[SafetyCritical] = TRUE () )
+			VAR Valid =
+			    CALCULATE (
+			        DISTINCTCOUNT ( Training[EmployeeID] ),
+			        REMOVEFILTERS ( 'Date' ),
+			        Training[Mandatory] = TRUE (),
+			        Training[CompletionDate] <= AsOf,
+			        Training[ExpiryDate] > AsOf,
+			        Employees[SafetyCritical] = TRUE (),
+			        Employees[HireDate] <= AsOf, ISBLANK ( Employees[ExitDate] ) || Employees[ExitDate] > AsOf
+			    )
+			RETURN
+			    DIVIDE ( Valid, Required )
+			```
+		formatString: 0.0%
+		displayFolder: Absence & Learning
+
+	/// Years of service of the selected employee
+	measure 'Emp Tenure (Years)' = ```
+			VAR HireD = SELECTEDVALUE ( Employees[HireDate] )
+			VAR EndD = COALESCE ( SELECTEDVALUE ( Employees[ExitDate] ), DATE ( 2026, 11, 30 ) )
+			RETURN
+			    DIVIDE ( DATEDIFF ( HireD, EndD, DAY ), 365.25 )
+			```
+		formatString: 0.0
+		displayFolder: Employee Profile
+
+	/// Mandatory certificates currently in date
+	measure 'Valid Safety Certificates' = ```
+			VAR AsOf = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE (
+			        DISTINCTCOUNT ( Training[CourseName] ),
+			        REMOVEFILTERS ( 'Date' ),
+			        Training[Mandatory] = TRUE (),
+			        Training[CompletionDate] <= AsOf,
+			        Training[ExpiryDate] > AsOf
+			    )
+			```
+		formatString: #,##0
+		displayFolder: Employee Profile
+
+	/// Data-quality rules that found at least one issue
+	measure 'DQ Rules Triggered' = COUNTROWS ( DataQuality )
+		formatString: #,##0
+		displayFolder: Data Quality
+
+	/// Rows caught by data-quality rules
+	measure 'DQ Rows Affected' = SUM ( DataQuality[rows_affected] )
+		formatString: #,##0
+		displayFolder: Data Quality
+
+	/// Rows held back for correction at source
+	measure 'DQ Rows Quarantined' = CALCULATE ( SUM ( DataQuality[rows_affected] ), DataQuality[action] = "quarantined" )
+		formatString: #,##0
+		displayFolder: Data Quality
+
+	/// Rows fixed automatically or removed as duplicates
+	measure 'DQ Rows Fixed or Removed' = CALCULATE ( SUM ( DataQuality[rows_affected] ), DataQuality[action] <> "quarantined" )
+		formatString: #,##0
+		displayFolder: Data Quality
+
+	/// Selected employee ID
+	measure 'Employee' = SELECTEDVALUE ( Employees[EmployeeID], "Multiple employees" )
+		displayFolder: Employee Profile
+
+	/// Department of the selected employee
+	measure 'Emp Department' = SELECTEDVALUE ( Employees[Department], "-" )
+		displayFolder: Employee Profile
+
+	/// Job family of the selected employee
+	measure 'Emp Job Family' = SELECTEDVALUE ( Employees[JobFamily], "-" )
+		displayFolder: Employee Profile
+
+	/// Grade of the selected employee
+	measure 'Emp Grade' = SELECTEDVALUE ( Employees[Grade], "-" )
+		displayFolder: Employee Profile
+
+	/// Work location of the selected employee
+	measure 'Emp Location' = SELECTEDVALUE ( Employees[Location], "-" )
+		displayFolder: Employee Profile
+
+	/// Nationality group of the selected employee
+	measure 'Emp Nationality' = SELECTEDVALUE ( Employees[NationalityGroup], "-" )
+		displayFolder: Employee Profile
+
+	/// Gender of the selected employee
+	measure 'Emp Gender' = SELECTEDVALUE ( Employees[Gender], "-" )
+		displayFolder: Employee Profile
+
+	/// Hire date of the selected employee
+	measure 'Emp Hire Date' = FORMAT ( SELECTEDVALUE ( Employees[HireDate] ), "dd mmm yyyy" )
+		displayFolder: Employee Profile
+
+	/// Active, or the exit date
+	measure 'Emp Status' = VAR ExitD = SELECTEDVALUE ( Employees[ExitDate] ) RETURN IF ( ISBLANK ( ExitD ), "Active", "Left " & FORMAT ( ExitD, "dd mmm yyyy" ) )
+		displayFolder: Employee Profile
+
+	/// Exit reason, if the employee left
+	measure 'Emp Exit Reason' = COALESCE ( SELECTEDVALUE ( Employees[ExitReason] ), "-" )
+		displayFolder: Employee Profile
+
+	/// Latest performance rating
+	measure 'Emp Performance' = FORMAT ( SELECTEDVALUE ( Employees[PerformanceRating] ), "0" ) & " / 5"
+		displayFolder: Employee Profile
+
+	/// Monthly salary band in AED
+	measure 'Emp Salary Band' = SELECTEDVALUE ( Employees[Salary Band], "-" )
+		displayFolder: Employee Profile
+
+	/// Department in context, for drillthrough titles
+	measure 'Selected Department' = SELECTEDVALUE ( Employees[Department], "All departments" )
+		displayFolder: Employee Profile
+
+	column Value
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Value", BLANK () )

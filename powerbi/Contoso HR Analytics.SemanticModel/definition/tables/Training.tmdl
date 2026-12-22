@@ -1,0 +1,53 @@
+table Training
+
+	column EmployeeID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+	column CourseName
+		dataType: string
+		summarizeBy: none
+		sourceColumn: CourseName
+
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Category
+
+	column Mandatory
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Mandatory
+
+	column CompletionDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: CompletionDate
+
+	column Hours
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: Hours
+
+	column ExpiryDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: ExpiryDate
+
+	partition Training = m
+		mode: import
+		source =
+				let
+					// Read the CSV export from the data folder parameter
+					#"Read CSV file" = Csv.Document(File.Contents(DataFolder & "training.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					#"Promoted header row" = Table.PromoteHeaders(#"Read CSV file", [PromoteAllScalars = true]),
+					// Empty cells become nulls so date and number conversion succeeds
+					#"Replaced blanks with null" = Table.ReplaceValue(#"Promoted header row", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Promoted header row")),
+					#"Set column types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"EmployeeID", type text}, {"CourseName", type text}, {"Category", type text}, {"Mandatory", type logical}, {"CompletionDate", type date}, {"Hours", Int64.Type}, {"ExpiryDate", type date}}, "en-US")
+				in
+					#"Set column types"

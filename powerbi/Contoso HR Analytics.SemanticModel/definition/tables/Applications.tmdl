@@ -1,0 +1,81 @@
+table Applications
+
+	column ApplicationID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: ApplicationID
+
+	column RequisitionID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: RequisitionID
+
+	column RequisitionOpenDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: RequisitionOpenDate
+
+	column Department
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Department
+
+	column JobFamily
+		dataType: string
+		summarizeBy: none
+		sourceColumn: JobFamily
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source
+
+	column NationalityGroup
+		dataType: string
+		summarizeBy: none
+		sourceColumn: NationalityGroup
+
+	column ApplicationDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: ApplicationDate
+
+	column OfferDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: OfferDate
+
+	column OfferAccepted
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: OfferAccepted
+
+	column OfferAcceptedDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: OfferAcceptedDate
+
+	column HiredEmployeeID
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: HiredEmployeeID
+
+	partition Applications = m
+		mode: import
+		source =
+				let
+					// Read the CSV export from the data folder parameter
+					#"Read CSV file" = Csv.Document(File.Contents(DataFolder & "recruitment_applications.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					#"Promoted header row" = Table.PromoteHeaders(#"Read CSV file", [PromoteAllScalars = true]),
+					// Empty cells become nulls so date and number conversion succeeds
+					#"Replaced blanks with null" = Table.ReplaceValue(#"Promoted header row", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Promoted header row")),
+					#"Set column types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"ApplicationID", type text}, {"RequisitionID", type text}, {"RequisitionOpenDate", type date}, {"Department", type text}, {"JobFamily", type text}, {"Source", type text}, {"NationalityGroup", type text}, {"ApplicationDate", type date}, {"OfferDate", type date}, {"OfferAccepted", type logical}, {"OfferAcceptedDate", type date}, {"HiredEmployeeID", type text}}, "en-US")
+				in
+					#"Set column types"

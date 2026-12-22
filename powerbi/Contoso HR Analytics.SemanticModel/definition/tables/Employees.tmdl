@@ -1,0 +1,153 @@
+table Employees
+
+	column EmployeeID
+		dataType: string
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+	column Gender
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Gender
+
+	column NationalityGroup
+		dataType: string
+		summarizeBy: none
+		sourceColumn: NationalityGroup
+
+	column DateOfBirth
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: DateOfBirth
+
+	column HireDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: HireDate
+
+	column Department
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Department
+
+	column JobFamily
+		dataType: string
+		summarizeBy: none
+		sourceColumn: JobFamily
+
+	column Grade
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Grade
+
+	column Location
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Location
+
+	column IsManager
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: IsManager
+
+	column SafetyCritical
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: SafetyCritical
+
+	column MonthlySalaryAED
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: MonthlySalaryAED
+
+	column RecruitmentSource
+		dataType: string
+		summarizeBy: none
+		sourceColumn: RecruitmentSource
+
+	column PerformanceRating
+		dataType: int64
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: PerformanceRating
+
+	column ExitDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: ExitDate
+
+	column ExitType
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ExitType
+
+	column ExitReason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ExitReason
+
+	column RegrettedLeaver
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: RegrettedLeaver
+
+	/// Days between hire and exit; blank for active employees
+	column TenureAtExitDays = IF ( NOT ISBLANK ( Employees[ExitDate] ), DATEDIFF ( Employees[HireDate], Employees[ExitDate], DAY ) )
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	/// Active or Left as of the data cut-off
+	column Status = IF ( ISBLANK ( Employees[ExitDate] ), "Active", "Left" )
+		dataType: string
+		summarizeBy: none
+
+	/// Yes if the employee resigned; used by the Key Influencers visual
+	column Resigned = IF ( Employees[ExitType] = "Voluntary", "Yes", "No" )
+		dataType: string
+		summarizeBy: none
+
+	/// Sort key for Tenure Band
+	column 'Tenure Band Sort' = ```
+			VAR EndDate = IF ( ISBLANK ( Employees[ExitDate] ), DATE ( 2026, 11, 30 ), Employees[ExitDate] )
+			VAR Yrs = DATEDIFF ( Employees[HireDate], EndDate, DAY ) / 365.25
+			RETURN SWITCH ( TRUE (), Yrs < 1, 1, Yrs < 3, 2, Yrs < 5, 3, Yrs < 10, 4, 5 )
+			```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	/// Tenure at exit, or at 30 Nov 2026 for active staff
+	column 'Tenure Band' = SWITCH ( Employees[Tenure Band Sort], 1, "< 1 yr", 2, "1-3 yrs", 3, "3-5 yrs", 4, "5-10 yrs", "10+ yrs" )
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Tenure Band Sort'
+
+	/// Sort key for Salary Band
+	column 'Salary Band Sort' = SWITCH ( TRUE (), Employees[MonthlySalaryAED] < 12000, 1, Employees[MonthlySalaryAED] < 16000, 2, Employees[MonthlySalaryAED] < 22000, 3, Employees[MonthlySalaryAED] < 30000, 4, 5 )
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	/// Monthly salary band in AED
+	column 'Salary Band' = SWITCH ( Employees[Salary Band Sort], 1, "< 12k", 2, "12-16k", 3, "16-22k", 4, "22-30k", "30k+" )
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Salary Band Sort'
+
+	partition Employees = m
+		mode: import
+		source =
+				let
+					// Read the CSV export from the data folder parameter
+					#"Read CSV file" = Csv.Document(File.Contents(DataFolder & "employees.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					#"Promoted header row" = Table.PromoteHeaders(#"Read CSV file", [PromoteAllScalars = true]),
+					// Empty cells become nulls so date and number conversion succeeds
+					#"Replaced blanks with null" = Table.ReplaceValue(#"Promoted header row", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Promoted header row")),
+					#"Set column types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"EmployeeID", type text}, {"Gender", type text}, {"NationalityGroup", type text}, {"DateOfBirth", type date}, {"HireDate", type date}, {"Department", type text}, {"JobFamily", type text}, {"Grade", type text}, {"Location", type text}, {"IsManager", type logical}, {"SafetyCritical", type logical}, {"MonthlySalaryAED", Int64.Type}, {"RecruitmentSource", type text}, {"PerformanceRating", Int64.Type}, {"ExitDate", type date}, {"ExitType", type text}, {"ExitReason", type text}, {"RegrettedLeaver", type logical}}, "en-US")
+				in
+					#"Set column types"

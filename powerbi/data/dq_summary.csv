@@ -1,0 +1,13 @@
+table_name,rule,rows_affected,action
+employees,Missing EmployeeID,2,quarantined
+employees,Exact duplicate rows,11,removed
+employees,Duplicate EmployeeID with different values,1,kept latest
+employees,"Department text standardised (spaces, case)",15,fixed
+employees,Non-standard nationality labels,9,mapped
+employees,Hire dates in dd/MM/yyyy format,8,parsed
+employees,Exit date before hire date,3,quarantined
+applications,Exact duplicate rows,20,removed
+absence,Employee not found in HRIS (orphan),38,quarantined
+absence,Absence of 0 days or less,10,removed
+monthly_hours,Negative overtime hours,4,quarantined
+training,Certificate expiry before completion,6,quarantined

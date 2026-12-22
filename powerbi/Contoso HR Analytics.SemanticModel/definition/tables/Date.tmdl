@@ -1,0 +1,56 @@
+table Date
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Month Number
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Number'
+
+	column 'Year Month Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Year Month Key
+
+	column 'Year Month'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Year Month
+		sortByColumn: 'Year Month Key'
+
+	partition Date = m
+		mode: import
+		source =
+				let
+					// One row per day across the dataset period
+					#"Listed calendar days" = List.Dates(#date(2022, 1, 1), Duration.Days(#date(2026, 11, 30) - #date(2022, 1, 1)) + 1, #duration(1, 0, 0, 0)),
+					#"Converted list to table" = Table.FromList(#"Listed calendar days", Splitter.SplitByNothing(), type table [Date = date]),
+					#"Added year" = Table.AddColumn(#"Converted list to table", "Year", each Date.Year([Date]), Int64.Type),
+					#"Added month number" = Table.AddColumn(#"Added year", "Month Number", each Date.Month([Date]), Int64.Type),
+					#"Added month name" = Table.AddColumn(#"Added month number", "Month", each Date.ToText([Date], "MMM", "en-US"), type text),
+					#"Added year month key" = Table.AddColumn(#"Added month name", "Year Month Key", each [Year] * 100 + [Month Number], Int64.Type),
+					#"Added year month label" = Table.AddColumn(#"Added year month key", "Year Month", each Date.ToText([Date], "MMM yyyy", "en-US"), type text)
+				in
+					#"Added year month label"

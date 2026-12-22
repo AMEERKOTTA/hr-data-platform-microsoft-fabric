@@ -1,0 +1,6 @@
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+metastore_db/
+spark-warehouse/
+derby.log
+__pycache__/
