@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Dunecrest HR Analytics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "72e13de2-ae66-4c96-a31f-85c3e852c361"
+  }
+}

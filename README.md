@@ -1,10 +1,10 @@
 # HR Data Platform on Microsoft Fabric
 
-**An end-to-end people-analytics platform for Contoso Group, a fictional UAE company with about 1,450 employees.** Four HR source systems are brought together in a Microsoft Fabric lakehouse using a bronze, silver and gold (medallion) design. Data-quality rules are applied and logged along the way, and the result feeds an 8-page Power BI report for HR leadership.
+**An end-to-end people-analytics platform for Dunecrest Transport, a fictional UAE transport and logistics operator with about 1,450 employees across six depots and hubs.** Four HR source systems are brought together in a Microsoft Fabric lakehouse using a bronze, silver and gold (medallion) design. Data-quality rules are applied and logged along the way, and the result feeds an 8-page Power BI report for HR leadership.
 
 ![Architecture](docs/images/architecture.png)
 
-> All data is synthetic, and Contoso is a fictional company (the name Microsoft uses in its own demos). The raw extracts include deliberate data problems so the quality rules have real issues to catch.
+> All data is synthetic and Dunecrest Transport is a fictional company. I modelled it on a transport operator on purpose, to work on the questions that matter in that industry: shift overtime, safety certification and attrition in fleet maintenance. The raw extracts include deliberate data problems, so the quality rules have real issues to catch.
 
 ---
 
@@ -23,7 +23,7 @@
 
 ## 1. Business problem
 
-Contoso's HR data lives in four separate systems:
+Dunecrest's HR data lives in four separate systems:
 
 | System | What it holds |
 |---|---|
@@ -109,7 +109,7 @@ Leavers   = CALCULATE ( COUNTROWS ( gold_fact_headcount_monthly ), gold_fact_hea
 - 40+ DAX measures in display folders (Workforce, Attrition, Recruitment, Absence & Learning, Data Quality, Employee Profile).
 - Rolling 12-month attrition = leavers in the last 12 months ÷ **average** headcount over the period.
 - Row-level security by department for HR business partners.
-- The report follows a Contoso brand theme, with a left-hand filter pane synced across pages, page navigation, and drill-through to employee and department profiles.
+- The report follows the Dunecrest brand theme, with a left-hand filter pane synced across pages, page navigation, and drill-through to employee and department profiles.
 
 ## 4. Results
 
@@ -148,7 +148,7 @@ You only need **Power BI Desktop**, which is free. No Fabric account is needed.
 2. **Extract** the ZIP first (right-click → **Extract All**). Don't double-click the `.pbip` while it is still inside the ZIP: Windows copies only that one file to a temp folder, and Power BI reports `definition.pbir` as missing. Extract to `C:\`, so you have `C:\hr-data-platform-microsoft-fabric-main\`.
 3. **Install Power BI Desktop** from the Microsoft Store if you don't have it.
 4. **Turn on project files:** in Power BI Desktop go to **File → Options and settings → Options → Preview features**, tick **Power BI Project (.pbip) save option** and **Store reports using enhanced metadata format (PBIR)**, then restart.
-5. **Open** `C:\hr-data-platform-microsoft-fabric-main\powerbi\Contoso HR Analytics.pbip`.
+5. **Open** `C:\hr-data-platform-microsoft-fabric-main\powerbi\Dunecrest HR Analytics.pbip`.
 6. Click **Refresh** on the Home ribbon. The report loads the CSV files from `powerbi\data\`.
 
 > **Extracted somewhere else?** Go to **Home → Transform data → Edit parameters**, set **DataFolder** to your `powerbi\data\` folder (keep the backslash at the end), then click **Apply changes**.
@@ -162,7 +162,7 @@ You only need **Power BI Desktop**, which is free. No Fabric account is needed.
 3. **Import** the three notebooks from `notebooks/`, attach each one to the lakehouse, and run them in order: `01_bronze_ingest` → `02_silver_clean_dq` → `03_gold_star_schema`.
 4. *(Optional)* Create a **Data Pipeline** with three Notebook activities in sequence and a daily schedule.
 5. From the lakehouse, choose **New semantic model**, select the `gold_` tables, and create the relationships described in Step 4.
-6. Add an RLS role, for example `HR Business Partner`, on `gold_dim_employee` with a filter such as `[Department] = "Field Operations"`, or map users to departments with a security table and `USERPRINCIPALNAME()`.
+6. Add an RLS role, for example `HR Business Partner`, on `gold_dim_employee` with a filter such as `[Department] = "Fleet Operations"`, or map users to departments with a security table and `USERPRINCIPALNAME()`.
 
 ## 8. Run it locally without Fabric
 
@@ -188,9 +188,9 @@ To regenerate the raw extracts and their deliberate data problems from clean CSV
 │   ├── make_raw_extracts.py   Builds the raw extracts and injects the data problems
 │   └── run_local.py           Runs the notebooks with local Spark for testing
 ├── powerbi/
-│   ├── Contoso HR Analytics.pbip            Open this in Power BI Desktop
-│   ├── Contoso HR Analytics.Report/         Report pages (PBIR format)
-│   ├── Contoso HR Analytics.SemanticModel/  Tables, relationships, DAX measures (TMDL)
+│   ├── Dunecrest HR Analytics.pbip            Open this in Power BI Desktop
+│   ├── Dunecrest HR Analytics.Report/         Report pages (PBIR format)
+│   ├── Dunecrest HR Analytics.SemanticModel/  Tables, relationships, DAX measures (TMDL)
 │   └── data/                                CSV exports the report reads
 └── docs/images/               Architecture diagram and charts
 ```

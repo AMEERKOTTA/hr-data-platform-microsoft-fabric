@@ -1,0 +1,36 @@
+{
+  "name": "DunecrestHR-52176b5d.json",
+  "dataColors": [
+    "#1D2B4F",
+    "#E07A2F",
+    "#3A8D8C",
+    "#8FA8C8",
+    "#D9B382",
+    "#5B6474",
+    "#C4552B",
+    "#6FB1A8"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1D2B4F",
+  "tableAccent": "#B85C1E",
+  "good": "#2A9D8F",
+  "neutral": "#E9C46A",
+  "bad": "#3A8D8C",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#1D2B4F"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#4A4B4F"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 22,
+      "color": "#1D2B4F"
+    }
+  }
+}
