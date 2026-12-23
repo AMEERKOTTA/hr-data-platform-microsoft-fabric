@@ -15,9 +15,8 @@
 4. [Results](#4-results)
 5. [The Power BI report](#5-the-power-bi-report)
 6. [How to open the dashboard](#6-how-to-open-the-dashboard)
-7. [How to run the pipeline in Microsoft Fabric](#7-how-to-run-the-pipeline-in-microsoft-fabric)
-8. [Run it locally without Fabric](#8-run-it-locally-without-fabric)
-9. [Repository structure](#9-repository-structure)
+7. [How to run it in Microsoft Fabric](#7-how-to-run-it-in-microsoft-fabric)
+8. [Repository structure](#8-repository-structure)
 
 ---
 
@@ -142,40 +141,13 @@ Right-click any department or employee and choose **Drill through** to open the 
 
 ## 6. How to open the dashboard
 
-You only need **Power BI Desktop**, which is free. No Fabric account is needed.
+Download the project ZIP from GitHub, extract it, and open `powerbi/Dunecrest HR Analytics.pbip` in Power BI Desktop (free). Then click **Refresh**. If you extracted it somewhere other than `C:\`, point the **DataFolder** parameter (Transform data → Edit parameters) to the `powerbi\data\` folder.
 
-1. **Download the project ZIP from GitHub.**
-2. **Extract** the ZIP first (right-click → **Extract All**). Don't double-click the `.pbip` while it is still inside the ZIP: Windows copies only that one file to a temp folder, and Power BI reports `definition.pbir` as missing. Extract to `C:\`, so you have `C:\hr-data-platform-microsoft-fabric-main\`.
-3. **Install Power BI Desktop** from the Microsoft Store if you don't have it.
-4. **Turn on project files:** in Power BI Desktop go to **File → Options and settings → Options → Preview features**, tick **Power BI Project (.pbip) save option** and **Store reports using enhanced metadata format (PBIR)**, then restart.
-5. **Open** `C:\hr-data-platform-microsoft-fabric-main\powerbi\Dunecrest HR Analytics.pbip`.
-6. Click **Refresh** on the Home ribbon. The report loads the CSV files from `powerbi\data\`.
+## 7. How to run it in Microsoft Fabric
 
-> **Extracted somewhere else?** Go to **Home → Transform data → Edit parameters**, set **DataFolder** to your `powerbi\data\` folder (keep the backslash at the end), then click **Apply changes**.
->
-> **Want a single file?** After refreshing, use **File → Save as** and choose `.pbix`.
+Create a lakehouse, upload `sample_raw/` to `Files/raw/`, then import and run the three notebooks in order (bronze → silver → gold), or chain them in a Data Pipeline on a daily schedule. Build a Direct Lake semantic model on the `gold_` tables and add row-level security by department.
 
-## 7. How to run the pipeline in Microsoft Fabric
-
-1. Create a workspace on a Fabric capacity (a free trial works) and a lakehouse, for example `lh_hr`.
-2. In the lakehouse **Files** area, upload the folders from `sample_raw/` to `Files/raw/`, so you have `Files/raw/hris/employees.csv` and so on.
-3. **Import** the three notebooks from `notebooks/`, attach each one to the lakehouse, and run them in order: `01_bronze_ingest` → `02_silver_clean_dq` → `03_gold_star_schema`.
-4. *(Optional)* Create a **Data Pipeline** with three Notebook activities in sequence and a daily schedule.
-5. From the lakehouse, choose **New semantic model**, select the `gold_` tables, and create the relationships described in Step 4.
-6. Add an RLS role, for example `HR Business Partner`, on `gold_dim_employee` with a filter such as `[Department] = "Fleet Operations"`, or map users to departments with a security table and `USERPRINCIPALNAME()`.
-
-## 8. Run it locally without Fabric
-
-The same notebook code runs with Spark in local mode. Delta is swapped for Parquet; everything else is identical.
-
-```bash
-pip install pyspark==3.5.3 pandas
-python tools/run_local.py sample_raw ./warehouse
-```
-
-To regenerate the raw extracts and their deliberate data problems from clean CSVs: `python tools/make_raw_extracts.py <clean_csv_folder> sample_raw`
-
-## 9. Repository structure
+## 8. Repository structure
 
 ```
 ├── notebooks/                 Fabric notebooks (.ipynb) to import into a workspace
@@ -184,9 +156,7 @@ To regenerate the raw extracts and their deliberate data problems from clean CSV
 │   └── 03_gold_star_schema.ipynb
 ├── src/                       The same notebooks as plain Python, easy to read on GitHub
 ├── sample_raw/                Raw extracts per source system (with deliberate quality issues)
-├── tools/
-│   ├── make_raw_extracts.py   Builds the raw extracts and injects the data problems
-│   └── run_local.py           Runs the notebooks with local Spark for testing
+├── tools/make_raw_extracts.py Builds the raw extracts and injects the data problems
 ├── powerbi/
 │   ├── Dunecrest HR Analytics.pbip            Open this in Power BI Desktop
 │   ├── Dunecrest HR Analytics.Report/         Report pages (PBIR format)
