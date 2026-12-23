@@ -144,7 +144,7 @@ Right-click any department or employee and choose **Drill through** to open the 
 
 You only need **Power BI Desktop**, which is free. No Fabric account is needed.
 
-1. **Download the project:** click the green **Code** button → **Download ZIP**.
+1. **Download the project ZIP from GitHub.**
 2. **Extract** the ZIP first (right-click → **Extract All**). Don't double-click the `.pbip` while it is still inside the ZIP: Windows copies only that one file to a temp folder, and Power BI reports `definition.pbir` as missing. Extract to `C:\`, so you have `C:\hr-data-platform-microsoft-fabric-main\`.
 3. **Install Power BI Desktop** from the Microsoft Store if you don't have it.
 4. **Turn on project files:** in Power BI Desktop go to **File → Options and settings → Options → Preview features**, tick **Power BI Project (.pbip) save option** and **Store reports using enhanced metadata format (PBIR)**, then restart.
